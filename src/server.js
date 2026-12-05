@@ -1,46 +1,58 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { store } from "./store.js";
 import { enqueueWorkflow, resolveApproval } from "./engine.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const publicDir = path.join(__dirname, "..", "public");
+const require = createRequire(import.meta.url);
+const baseDir = typeof __dirname !== "undefined" ? __dirname : path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.join(baseDir, "..", "public");
+
+function loadIndexHtml() {
+  try {
+    const sea = require("node:sea");
+    if (sea.isSea()) {
+      return sea.getAsset("index.html", "utf8");
+    }
+  } catch {}
+  return fs.readFileSync(path.join(publicDir, "index.html"), "utf8");
+}
 
 function seedDefaults() {
   if (store.listWorkflows().length > 0) return;
 
   store.saveWorkflow({
     id: "project-audit-flow",
-    name: "Auditoría de Proyecto (Bajo Consumo + Aprobación)",
-    description: "Indexa el proyecto sin tokens, analiza con IA usando caché y pide confirmación.",
+    name: "Project Audit (Low Token + Approval)",
+    description: "Scans project at zero tokens, analyzes with cached AI, and asks for approval.",
     maxRunTokens: 4500,
     steps: [
       {
         id: "scan_step",
-        name: "Escanear Proyecto",
+        name: "Scan Project",
         type: "repo_digest",
         mode: "both",
         dependsOn: []
       },
       {
         id: "ai_step",
-        name: "Analizar con IA",
+        name: "Analyze with AI",
         type: "llm",
         model: "gpt-4o-mini",
         maxTokens: 260,
         cache: true,
         artifactName: "audit-summary.md",
         dependsOn: ["scan_step"],
-        prompt: "Resume en 3 puntos clave mejoras y riesgos:\n{{steps.scan_step.output}}"
+        prompt: "Summarize key improvements and risks in 3 bullet points:\n{{steps.scan_step.output}}"
       },
       {
         id: "gate_step",
-        name: "Aprobación Manual",
+        name: "Manual Approval",
         type: "approval",
         dependsOn: ["ai_step"],
-        message: "¿Aprobar el informe generado?"
+        message: "Approve generated report?"
       }
     ]
   });
@@ -69,6 +81,17 @@ export function startServer(port = 4321, onReady = () => {}) {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || "127.0.0.1"}`);
 
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      try {
+        const html = loadIndexHtml();
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(html);
+        return;
+      } catch (err) {
+        return sendJson(res, 500, { error: err.message });
+      }
+    }
+
     if (url.pathname === "/api/events") {
       res.writeHead(200, {
         "Content-Type": "text/event-stream",
@@ -90,7 +113,7 @@ export function startServer(port = 4321, onReady = () => {}) {
       const cleanName = String(providerKey || "OPENAI_API_KEY").trim();
       const cleanSecret = String(apiKey || "").trim();
       if (!cleanSecret) {
-        return sendJson(res, 400, { error: "apiKey requerida" });
+        return sendJson(res, 400, { error: "apiKey required" });
       }
       const info = store.setApiKey(cleanName, cleanSecret);
       return sendJson(res, 201, { saved: true, ...info });
@@ -98,7 +121,7 @@ export function startServer(port = 4321, onReady = () => {}) {
 
     if (url.pathname.startsWith("/api/vault/") && req.method === "DELETE") {
       const keyName = decodeURIComponent(url.pathname.split("/")[3] || "");
-      if (!keyName) return sendJson(res, 400, { error: "providerKey requerida" });
+      if (!keyName) return sendJson(res, 400, { error: "providerKey required" });
       store.deleteApiKey(keyName);
       return sendJson(res, 200, { deleted: true, providerKey: keyName });
     }
@@ -168,15 +191,6 @@ export function startServer(port = 4321, onReady = () => {}) {
       const { approved } = await readBody(req);
       const ok = resolveApproval(runId, Boolean(approved));
       return sendJson(res, ok ? 200 : 404, { ok });
-    }
-
-    const filePath = path.join(publicDir, url.pathname === "/" ? "index.html" : url.pathname);
-    if (filePath.startsWith(publicDir) && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-      const ext = path.extname(filePath);
-      const types = { ".html": "text/html", ".css": "text/css", ".js": "application/javascript" };
-      res.writeHead(200, { "Content-Type": types[ext] || "text/plain" });
-      fs.createReadStream(filePath).pipe(res);
-      return;
     }
 
     res.writeHead(404);

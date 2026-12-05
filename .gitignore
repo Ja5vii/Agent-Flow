@@ -1,18 +1,13 @@
-# Datos locales, bóveda cifrada y base de datos SQLite
 .agentflow/
+dist/
 *.db
 *.db-wal
 *.db-shm
 .vault.key
-
-# Dependencias y entornos
 node_modules/
 .venv/
 venv/
 __pycache__/
-
-# Salidas de compilación y sistema
-dist/
 build/
 .next/
 .DS_Store

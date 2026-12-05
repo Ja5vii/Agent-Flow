@@ -29,5 +29,5 @@ export function trimText(text = "", maxChars = 3200) {
   const str = String(text);
   if (str.length <= maxChars) return str;
   const half = Math.floor(maxChars / 2) - 24;
-  return `${str.slice(0, half)}\n\n... [RECORTADO ${str.length - maxChars} CHARS] ...\n\n${str.slice(-half)}`;
+  return `${str.slice(0, half)}\n\n... [TRIMMED ${str.length - maxChars} CHARS] ...\n\n${str.slice(-half)}`;
 }

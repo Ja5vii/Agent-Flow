@@ -42,7 +42,7 @@ export function encryptSecret(plainText) {
 export function decryptSecret(payloadStr) {
   if (!payloadStr) return "";
   const parsed = JSON.parse(payloadStr);
-  if (parsed.v !== 1) throw new Error("Versión de cifrado no soportada.");
+  if (parsed.v !== 1) throw new Error("Unsupported encryption version.");
 
   const secret = getVaultSecret();
   const key = deriveAesKey(secret);

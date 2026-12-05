@@ -46,7 +46,7 @@ async function callProvider(cfg, prompt, systemPrompt) {
   const model = cfg.model || "gpt-4o-mini";
 
   if (!apiKey && !cfg.baseUrl && !process.env.LLM_BASE_URL) {
-    const output = `[SIMULADO · ${model}] Análisis: ${prompt.slice(0, 140)}`;
+    const output = `[SIMULATED · ${model}] Summary: ${prompt.slice(0, 140)}`;
     const pTok = estimateTokensFromText(prompt);
     const cTok = estimateTokensFromText(output);
     return { output, model, tokens: pTok + cTok, costUsd: 0, cached: false };
@@ -196,10 +196,10 @@ export async function executeStep(step, context) {
           lastErr = err;
         }
       }
-      throw lastErr || new Error("Todos los proveedores LLM fallaron.");
+      throw lastErr || new Error("All LLM providers failed.");
     }
 
     default:
-      throw new Error(`Tipo de nodo no soportado: ${step.type}`);
+      throw new Error(`Unsupported node type: ${step.type}`);
   }
 }

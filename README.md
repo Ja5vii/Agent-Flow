@@ -1,32 +1,28 @@
 # AgentFlow Studio
 
-Orquestador visual **no-code** multiplataforma para flujos de trabajo y agentes de IA sobre proyectos reales, diseñado para **ahorrar tokens**, **evitar rupturas accidentales** y **proteger las credenciales de API**.
+Cross-platform **no-code** visual orchestrator for AI agents and project workflows, built to **reduce token usage**, **prevent unintended changes**, and **protect API credentials**.
 
----
+## Key Features
 
-## Características principales
+* **No-code visual builder:** create, edit, reorder, and delete nodes (`Project Scan`, `AI Agent`, `Shell Command`, `Approval Gate`) without hand-editing JSON.
+* **Token savings:**
+  * Surgical repository digest (`repo_digest`) ignoring `node_modules`, `.git`, `dist`, `build`, virtual environments, and lockfiles at **0 tokens**.
+  * Persistent hash-based cache (`llm_cache`) to skip duplicate LLM calls.
+  * Hard per-run token budget (`maxRunTokens`).
+* **Security & human-in-the-loop:**
+  * Local vault encrypted with **AES-256-GCM** (`scrypt` + random IV + auth tag).
+  * Masked keys in the UI and HTTP responses; secrets are never returned in plaintext.
+  * Manual **approval gates** before sensitive steps.
+* **Cross-platform & bilingual UI:** runs on **macOS, Windows, and Linux** on Node.js (`>= 22.5.0`) using built-in SQLite (`node:sqlite`), with instant `EN` / `ES` language switching in the Web UI.
 
-* **Interfaz visual *no-code*:** crea, edita, reordena y elimina bloques (`Escaneo Proyecto`, `Agente IA`, `Comando`, `Aprobación`) sin escribir JSON a mano.
-* **Ahorro agresivo de tokens:**
-  * Indexación quirúrgica de repositorios (`repo_digest`) que ignora `node_modules`, `.git`, `dist`, `build`, entornos virtuales y *lockfiles* con **0 tokens**.
-  * Caché persistente por *hash* (`llm_cache`) que evita repetir llamadas idénticas a la IA.
-  * Límite duro de tokens por ejecución (`maxRunTokens`).
-* **Seguridad para proyectos y APIs:**
-  * Bóveda local cifrada con **AES-256-GCM** (`scrypt` + IV aleatorio + *auth tag*) para almacenar API keys sin exponerlas en texto plano ni en respuestas de la API.
-  * Puertas de **aprobación manual** antes de ejecutar pasos sensibles.
-* **Multiplataforma y cero dependencias externas pesadas:** funciona en **macOS, Linux y Windows** sobre Node.js (`>= 22.5.0`) con SQLite nativo (`node:sqlite`).
+## Requirements
 
----
+* **Node.js `>= 22.5.0`**
 
-## Requisitos
-
-* **Node.js `>= 22.5.0`** (incluye `node:sqlite`).
-
----
-
-## Inicio rápido
+## Quick Start
 
 ```bash
-git clone <URL_DE_TU_REPO>
+git clone <YOUR_REPO_URL>
 cd agentflow-studio
+npm install
 npm start

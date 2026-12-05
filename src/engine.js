@@ -104,13 +104,13 @@ async function runWorkflow(workflow, emit, runId, context) {
           step_id: s.id,
           status: "skipped",
           provider_info: "branch-skip",
-          output: "Omitido por condición de rama"
+          output: "Skipped by branch condition"
         });
-        emit("step:update", { runId, stepId: s.id, status: "skipped", output: "Omitido por rama" });
+        emit("step:update", { runId, stepId: s.id, status: "skipped", output: "Skipped by branch condition" });
       }
 
       if (ready.length === 0 && skippedNow.length === 0) {
-        throw new Error("Ciclo de dependencias o paso inalcanzable en el DAG.");
+        throw new Error("Dependency cycle or unreachable step in DAG.");
       }
 
       await Promise.all(
@@ -123,16 +123,16 @@ async function runWorkflow(workflow, emit, runId, context) {
               step_id: step.id,
               status: "skipped",
               provider_info: "condition",
-              output: "Condición no cumplida"
+              output: "Condition not met"
             });
-            emit("step:update", { runId, stepId: step.id, status: "skipped", output: "Condición no cumplida" });
+            emit("step:update", { runId, stepId: step.id, status: "skipped", output: "Condition not met" });
             return;
           }
 
           if (step.type === "llm") {
             const currentRun = store.getRun(runId);
             if (currentRun && currentRun.total_tokens >= maxRunTokens) {
-              throw new Error(`Límite de tokens alcanzado (${currentRun.total_tokens}/${maxRunTokens}).`);
+              throw new Error(`Token limit reached (${currentRun.total_tokens}/${maxRunTokens}).`);
             }
           }
 
@@ -145,12 +145,12 @@ async function runWorkflow(workflow, emit, runId, context) {
               step_id: step.id,
               status: "waiting_approval",
               provider_info: "HITL Gate",
-              output: step.message || "Esperando aprobación manual..."
+              output: step.message || "Waiting for manual approval..."
             });
             emit("step:update", { runId, stepId: step.id, status: "waiting_approval" });
 
             const approved = await new Promise((resolve) => pendingApprovals.set(runId, resolve));
-            if (!approved) throw new Error(`Aprobación rechazada en "${step.id}".`);
+            if (!approved) throw new Error(`Approval rejected at "${step.id}".`);
 
             context.steps[step.id] = { output: "APPROVED" };
             completed.add(step.id);
@@ -160,7 +160,7 @@ async function runWorkflow(workflow, emit, runId, context) {
               step_id: step.id,
               status: "completed",
               provider_info: "HITL Gate",
-              output: "Aprobado por operador",
+              output: "Approved by operator",
               duration_ms: Date.now() - start
             });
             emit("step:update", { runId, stepId: step.id, status: "completed", duration: Date.now() - start });
@@ -227,7 +227,7 @@ async function runWorkflow(workflow, emit, runId, context) {
                 step_id: step.id,
                 attempt,
                 status: "retrying",
-                output: `Intento ${attempt}/${maxRetries} fallido: ${err.message}`,
+                output: `Attempt ${attempt}/${maxRetries} failed: ${err.message}`,
                 duration_ms: Date.now() - start
               });
               if (attempt < maxRetries) {

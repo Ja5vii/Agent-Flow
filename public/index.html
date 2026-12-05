@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -194,18 +194,24 @@
 </head>
 <body>
   <aside>
-    <div style="display:flex; justify-content:space-between; align-items:center;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
       <h1>AgentFlow <span class="badge">STUDIO</span></h1>
-      <button id="new-wf-btn">+ Flujo</button>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <select id="lang-select" aria-label="Language" style="width:auto; padding:4px 6px; font-size:11px;">
+          <option value="en">EN</option>
+          <option value="es">ES</option>
+        </select>
+        <button id="new-wf-btn">+ Flow</button>
+      </div>
     </div>
 
     <div>
-      <h3>Flujos</h3>
+      <h3 id="lbl-workflows">Workflows</h3>
       <div id="workflows"></div>
     </div>
 
     <div>
-      <h3>Ejecuciones</h3>
+      <h3 id="lbl-runs">Runs</h3>
       <div id="runs"></div>
     </div>
   </aside>
@@ -213,44 +219,44 @@
   <main>
     <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
       <div style="flex:1;">
-        <input id="wf-name-input" style="font-size:15px; font-weight:700; background:transparent; border:none; padding:2px 0;" placeholder="Nombre del flujo..." />
-        <input id="wf-desc-input" style="font-size:12px; color:var(--text-secondary); background:transparent; border:none; padding:2px 0; margin-top:2px;" placeholder="Descripción..." />
+        <input id="wf-name-input" style="font-size:15px; font-weight:700; background:transparent; border:none; padding:2px 0;" placeholder="Workflow name..." />
+        <input id="wf-desc-input" style="font-size:12px; color:var(--text-secondary); background:transparent; border:none; padding:2px 0; margin-top:2px;" placeholder="Description..." />
       </div>
       <div style="display:flex; gap:8px;">
-        <button id="replay-btn" class="secondary" style="display:none;">↻ Reintentar</button>
-        <button id="save-wf-btn" class="secondary">Guardar</button>
-        <button id="run-btn" class="success">▶ Ejecutar</button>
+        <button id="replay-btn" class="secondary" style="display:none;">↻ Replay</button>
+        <button id="save-wf-btn" class="secondary">Save</button>
+        <button id="run-btn" class="success">▶ Run</button>
       </div>
     </div>
 
     <div class="metrics">
-      <div class="metric"><h3>Estado</h3><div id="m-status" class="metric-val">-</div></div>
-      <div class="metric"><h3>Tokens</h3><div id="m-tokens" class="metric-val">0</div></div>
-      <div class="metric"><h3>Ahorrados</h3><div id="m-saved" class="metric-val" style="color:#d8b4fe;">0</div></div>
-      <div class="metric"><h3>Coste</h3><div id="m-cost" class="metric-val" style="color:#34d399;">$0.000000</div></div>
+      <div class="metric"><h3 id="lbl-status">Status</h3><div id="m-status" class="metric-val">-</div></div>
+      <div class="metric"><h3 id="lbl-tokens">Tokens</h3><div id="m-tokens" class="metric-val">0</div></div>
+      <div class="metric"><h3 id="lbl-saved">Saved</h3><div id="m-saved" class="metric-val" style="color:#d8b4fe;">0</div></div>
+      <div class="metric"><h3 id="lbl-cost">Cost</h3><div id="m-cost" class="metric-val" style="color:#34d399;">$0.000000</div></div>
     </div>
 
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="margin:0;">Flujo de ejecución</h3>
-        <span style="font-size:11px; color:var(--text-secondary);">Escaneo · IA · Comando · Aprobación</span>
+        <h3 id="lbl-exec-flow" style="margin:0;">Execution flow</h3>
+        <span id="lbl-node-legend" style="font-size:11px; color:var(--text-secondary);">Scan · AI · Command · Approval</span>
       </div>
       <div id="dag" class="flow-list"></div>
       <div id="approval-box" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--border-subtle); gap:10px; align-items:center;">
-        <span style="color:var(--state-warn); font-weight:600; font-size:13px;">Aprobación manual requerida:</span>
-        <button class="success" onclick="sendApproval(true)">Aprobar</button>
-        <button class="danger" onclick="sendApproval(false)">Rechazar</button>
+        <span id="lbl-approval-req" style="color:var(--state-warn); font-weight:600; font-size:13px;">Manual approval required:</span>
+        <button id="btn-approve" class="success" onclick="sendApproval(true)">Approve</button>
+        <button id="btn-reject" class="danger" onclick="sendApproval(false)">Reject</button>
       </div>
     </div>
 
     <div class="grid-2">
       <div class="card">
-        <h3>Logs</h3>
-        <pre id="logs" style="max-height:210px;">Listo.</pre>
+        <h3 id="lbl-logs">Logs</h3>
+        <pre id="logs" style="max-height:210px;">Ready.</pre>
       </div>
       <div class="card">
-        <h3>Artefactos</h3>
-        <div id="artifacts" style="max-height:210px; overflow-y:auto; font-size:12px; color:var(--text-secondary);">Sin artefactos.</div>
+        <h3 id="lbl-artifacts">Artifacts</h3>
+        <div id="artifacts" style="max-height:210px; overflow-y:auto; font-size:12px; color:var(--text-secondary);">No artifacts.</div>
       </div>
     </div>
   </main>
@@ -259,41 +265,41 @@
     <div style="display:flex; gap:6px;">
       <button id="tab-editor-btn" class="mini">Editor</button>
       <button id="tab-inspector-btn" class="mini secondary">Inspector</button>
-      <button id="tab-config-btn" class="mini secondary">Ajustes</button>
+      <button id="tab-config-btn" class="mini secondary">Settings</button>
     </div>
 
     <div id="panel-editor">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <h3 style="margin:0;">Bloques</h3>
-        <button id="add-step-btn" class="mini">+ Bloque</button>
+        <h3 id="lbl-steps" style="margin:0;">Steps</h3>
+        <button id="add-step-btn" class="mini">+ Step</button>
       </div>
       <div id="steps-editor"></div>
     </div>
 
     <div id="panel-inspector" style="display:none; font-size:12px; color:var(--text-secondary);">
-      Selecciona un bloque para inspeccionarlo.
+      Select a node to inspect.
     </div>
 
     <div id="panel-config" style="display:none; font-size:12px;">
-      <h3>Configuración</h3>
+      <h3 id="lbl-settings-title">Settings</h3>
       <div style="margin-bottom:10px;">
-        <label>Modelo IA por defecto</label>
+        <label id="lbl-default-model">Default AI model</label>
         <input id="cfg-model" value="gpt-4o-mini" />
       </div>
       <div style="margin-bottom:10px;">
-        <label>Límite de tokens por ejecución</label>
+        <label id="lbl-max-tokens-run">Max tokens per run</label>
         <input id="cfg-max-tokens" type="number" value="4500" />
       </div>
       <label class="check-inline" style="margin-bottom:12px;">
         <input id="cfg-cache" type="checkbox" checked />
-        Activar caché de respuestas IA
+        <span id="lbl-enable-cache">Enable AI response cache</span>
       </label>
-      <button id="apply-config-btn" style="width:100%;">Aplicar ajustes</button>
+      <button id="apply-config-btn" style="width:100%;">Apply settings</button>
 
       <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-subtle);">
-        <h3>Bóveda de API (AES-256-GCM)</h3>
+        <h3 id="lbl-vault-title">API Vault (AES-256-GCM)</h3>
         <div style="margin-bottom:8px;">
-          <label>Variable / Proveedor</label>
+          <label id="lbl-provider-var">Variable / Provider</label>
           <select id="vault-key-name">
             <option value="OPENAI_API_KEY">OPENAI_API_KEY</option>
             <option value="OPENROUTER_API_KEY">OPENROUTER_API_KEY</option>
@@ -302,25 +308,167 @@
           </select>
         </div>
         <div style="margin-bottom:8px;">
-          <label>API Key (cifrada al guardar)</label>
-          <input id="vault-secret-input" type="password" autocomplete="off" placeholder="Pega tu clave aquí..." />
+          <label id="lbl-api-key">API Key (encrypted on save)</label>
+          <input id="vault-secret-input" type="password" autocomplete="off" placeholder="Paste your key here..." />
         </div>
-        <button id="save-vault-btn" style="width:100%; margin-bottom:10px;">Guardar cifrada</button>
+        <button id="save-vault-btn" style="width:100%; margin-bottom:10px;">Save encrypted</button>
         <div id="vault-list" style="font-size:11px; color:var(--text-secondary);"></div>
       </div>
     </div>
   </section>
 
   <script>
+    const I18N = {
+      en: {
+        newFlow: "+ Flow",
+        flows: "Workflows",
+        runs: "Runs",
+        flowNamePlaceholder: "Workflow name...",
+        flowDescPlaceholder: "Description...",
+        replay: "↻ Replay",
+        save: "Save",
+        run: "▶ Run",
+        status: "Status",
+        tokens: "Tokens",
+        saved: "Saved",
+        cost: "Cost",
+        execFlow: "Execution flow",
+        nodeLegend: "Scan · AI · Command · Approval",
+        approvalReq: "Manual approval required:",
+        approve: "Approve",
+        reject: "Reject",
+        logs: "Logs",
+        artifacts: "Artifacts",
+        noArtifacts: "No artifacts.",
+        editor: "Editor",
+        inspector: "Inspector",
+        config: "Settings",
+        steps: "Steps",
+        addStep: "+ Step",
+        selectNode: "Select a node to inspect.",
+        defaultModel: "Default AI model",
+        maxTokensRun: "Max tokens per run",
+        enableCache: "Enable AI response cache",
+        applySettings: "Apply settings",
+        vaultTitle: "API Vault (AES-256-GCM)",
+        providerVar: "Variable / Provider",
+        apiKeyLabel: "API Key (encrypted on save)",
+        apiKeyPlaceholder: "Paste your key here...",
+        saveEncrypted: "Save encrypted",
+        noVaultKeys: "No keys stored in vault.",
+        deleteBtn: "Delete",
+        output: "Output",
+        noOutputYet: "(No output yet)",
+        nodeTypes: {
+          repo_digest: "Project Scan",
+          llm: "AI Agent",
+          shell: "Command",
+          approval: "Approval"
+        }
+      },
+      es: {
+        newFlow: "+ Flujo",
+        flows: "Flujos",
+        runs: "Ejecuciones",
+        flowNamePlaceholder: "Nombre del flujo...",
+        flowDescPlaceholder: "Descripción...",
+        replay: "↻ Reintentar",
+        save: "Guardar",
+        run: "▶ Ejecutar",
+        status: "Estado",
+        tokens: "Tokens",
+        saved: "Ahorrados",
+        cost: "Coste",
+        execFlow: "Flujo de ejecución",
+        nodeLegend: "Escaneo · IA · Comando · Aprobación",
+        approvalReq: "Aprobación manual requerida:",
+        approve: "Aprobar",
+        reject: "Rechazar",
+        logs: "Logs",
+        artifacts: "Artefactos",
+        noArtifacts: "Sin artefactos.",
+        editor: "Editor",
+        inspector: "Inspector",
+        config: "Ajustes",
+        steps: "Bloques",
+        addStep: "+ Bloque",
+        selectNode: "Selecciona un bloque para inspeccionarlo.",
+        defaultModel: "Modelo IA por defecto",
+        maxTokensRun: "Límite de tokens por ejecución",
+        enableCache: "Activar caché de respuestas IA",
+        applySettings: "Aplicar ajustes",
+        vaultTitle: "Bóveda de API (AES-256-GCM)",
+        providerVar: "Variable / Proveedor",
+        apiKeyLabel: "API Key (cifrada al guardar)",
+        apiKeyPlaceholder: "Pega tu clave aquí...",
+        saveEncrypted: "Guardar cifrada",
+        noVaultKeys: "Sin claves guardadas en bóveda.",
+        deleteBtn: "Borrar",
+        output: "Salida",
+        noOutputYet: "(Sin salida aún)",
+        nodeTypes: {
+          repo_digest: "Escaneo Proyecto",
+          llm: "Agente IA",
+          shell: "Comando",
+          approval: "Aprobación"
+        }
+      }
+    };
+
+    let currentLang = localStorage.getItem("agentflow_lang") || "en";
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+    }
+
+    function applyI18n() {
+      document.documentElement.lang = currentLang;
+      document.getElementById("lang-select").value = currentLang;
+      document.getElementById("new-wf-btn").textContent = t("newFlow");
+      document.getElementById("lbl-workflows").textContent = t("flows");
+      document.getElementById("lbl-runs").textContent = t("runs");
+      document.getElementById("wf-name-input").placeholder = t("flowNamePlaceholder");
+      document.getElementById("wf-desc-input").placeholder = t("flowDescPlaceholder");
+      document.getElementById("replay-btn").textContent = t("replay");
+      document.getElementById("save-wf-btn").textContent = t("save");
+      document.getElementById("run-btn").textContent = t("run");
+      document.getElementById("lbl-status").textContent = t("status");
+      document.getElementById("lbl-tokens").textContent = t("tokens");
+      document.getElementById("lbl-saved").textContent = t("saved");
+      document.getElementById("lbl-cost").textContent = t("cost");
+      document.getElementById("lbl-exec-flow").textContent = t("execFlow");
+      document.getElementById("lbl-node-legend").textContent = t("nodeLegend");
+      document.getElementById("lbl-approval-req").textContent = t("approvalReq");
+      document.getElementById("btn-approve").textContent = t("approve");
+      document.getElementById("btn-reject").textContent = t("reject");
+      document.getElementById("lbl-logs").textContent = t("logs");
+      document.getElementById("lbl-artifacts").textContent = t("artifacts");
+      document.getElementById("tab-editor-btn").textContent = t("editor");
+      document.getElementById("tab-inspector-btn").textContent = t("inspector");
+      document.getElementById("tab-config-btn").textContent = t("config");
+      document.getElementById("lbl-steps").textContent = t("steps");
+      document.getElementById("add-step-btn").textContent = t("addStep");
+      document.getElementById("lbl-settings-title").textContent = t("config");
+      document.getElementById("lbl-default-model").textContent = t("defaultModel");
+      document.getElementById("lbl-max-tokens-run").textContent = t("maxTokensRun");
+      document.getElementById("lbl-enable-cache").textContent = t("enableCache");
+      document.getElementById("apply-config-btn").textContent = t("applySettings");
+      document.getElementById("lbl-vault-title").textContent = t("vaultTitle");
+      document.getElementById("lbl-provider-var").textContent = t("providerVar");
+      document.getElementById("lbl-api-key").textContent = t("apiKeyLabel");
+      document.getElementById("vault-secret-input").placeholder = t("apiKeyPlaceholder");
+      document.getElementById("save-vault-btn").textContent = t("saveEncrypted");
+    }
+
+    document.getElementById("lang-select").onchange = async (e) => {
+      currentLang = e.target.value;
+      localStorage.setItem("agentflow_lang", currentLang);
+      applyI18n();
+      renderAll();
+      await loadVault();
+    };
+
     let workflows = [], currentWf = null, selectedStepId = null, activeRunId = null, activeRunStatus = null;
     let stepStates = {}, stepOutputs = {}, stepMeta = {};
-
-    const TYPE_LABELS = {
-      repo_digest: "Escaneo Proyecto",
-      llm: "Agente IA",
-      shell: "Comando",
-      approval: "Aprobación"
-    };
 
     function switchTab(tab) {
       document.getElementById("panel-editor").style.display = tab === "editor" ? "block" : "none";
@@ -344,6 +492,7 @@
     }
 
     async function load() {
+      applyI18n();
       workflows = await (await fetch("/api/workflows")).json();
       if (!currentWf && workflows.length) {
         selectWorkflow(workflows[0]);
@@ -377,27 +526,28 @@
       document.getElementById("workflows").innerHTML = workflows.map(w => `
         <div class="item-card ${currentWf?.id === w.id ? "active" : ""}" onclick='selectWorkflow(${JSON.stringify(w)})'>
           <div style="font-weight:700; font-size:13px;">${esc(w.name)}</div>
-          <div style="font-size:11px; color:var(--text-secondary); margin-top:3px;">${w.steps.length} bloques</div>
+          <div style="font-size:11px; color:var(--text-secondary); margin-top:3px;">${w.steps.length} ${t("steps").toLowerCase()}</div>
         </div>
       `).join("");
     }
 
     function renderDag() {
       if (!currentWf) { document.getElementById("dag").innerHTML = ""; return; }
+      const labels = (I18N[currentLang] && I18N[currentLang].nodeTypes) || I18N.en.nodeTypes;
       document.getElementById("dag").innerHTML = currentWf.steps.map((s, idx) => {
         const st = stepStates[s.id] || "idle";
         const meta = stepMeta[s.id] || {};
-        const detail = s.type === "llm" ? `Modelo: ${s.model || "gpt-4o-mini"}`
-          : s.type === "shell" ? `Cmd: ${s.command || ""}`
-          : s.type === "repo_digest" ? `Modo: ${s.mode || "both"}`
-          : "Pausa para confirmar";
+        const detail = s.type === "llm" ? `${s.model || "gpt-4o-mini"}`
+          : s.type === "shell" ? `${s.command || ""}`
+          : s.type === "repo_digest" ? `${s.mode || "both"}`
+          : `${s.message || ""}`;
         return `
           ${idx > 0 ? '<div class="arrow">→</div>' : ""}
           <div class="flow-node ${st} ${selectedStepId === s.id ? "selected" : ""}" data-type="${s.type}" onclick="onNodeClick('${s.id}')">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:10px; font-weight:700; color:var(--text-secondary);">${esc(TYPE_LABELS[s.type] || s.type)}</span>
-                <span style="font-size:10px; color:${meta.cached ? "#d8b4fe" : "var(--text-muted)"};">${meta.cached ? "CACHÉ" : (meta.duration != null ? meta.duration + "ms" : "")}</span>
+                <span style="font-size:10px; font-weight:700; color:var(--text-secondary);">${esc(labels[s.type] || s.type)}</span>
+                <span style="font-size:10px; color:${meta.cached ? "#d8b4fe" : "var(--text-muted)"};">${meta.cached ? "CACHE" : (meta.duration != null ? meta.duration + "ms" : "")}</span>
               </div>
               <div style="font-weight:700; font-size:13px; margin:5px 0;">${esc(s.name || s.id)}</div>
               <div style="font-size:11px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(detail)}</div>
@@ -418,6 +568,7 @@
     function renderStepEditor() {
       const box = document.getElementById("steps-editor");
       if (!currentWf) { box.innerHTML = ""; return; }
+      const labels = (I18N[currentLang] && I18N[currentLang].nodeTypes) || I18N.en.nodeTypes;
 
       box.innerHTML = currentWf.steps.map((s, idx) => `
         <div class="step-editor-row">
@@ -432,16 +583,16 @@
 
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
             <div>
-              <label>Nombre</label>
+              <label>${currentLang === "es" ? "Nombre" : "Name"}</label>
               <input value="${esc(s.name || "")}" onchange="updateStep(${idx}, 'name', this.value)" />
             </div>
             <div>
-              <label>Tipo</label>
+              <label>${currentLang === "es" ? "Tipo" : "Type"}</label>
               <select onchange="updateStep(${idx}, 'type', this.value)">
-                <option value="repo_digest" ${s.type === "repo_digest" ? "selected" : ""}>Escaneo Proyecto</option>
-                <option value="llm" ${s.type === "llm" ? "selected" : ""}>Agente IA</option>
-                <option value="shell" ${s.type === "shell" ? "selected" : ""}>Comando</option>
-                <option value="approval" ${s.type === "approval" ? "selected" : ""}>Aprobación</option>
+                <option value="repo_digest" ${s.type === "repo_digest" ? "selected" : ""}>${esc(labels.repo_digest)}</option>
+                <option value="llm" ${s.type === "llm" ? "selected" : ""}>${esc(labels.llm)}</option>
+                <option value="shell" ${s.type === "shell" ? "selected" : ""}>${esc(labels.shell)}</option>
+                <option value="approval" ${s.type === "approval" ? "selected" : ""}>${esc(labels.approval)}</option>
               </select>
             </div>
           </div>
@@ -454,31 +605,31 @@
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <label class="check-inline">
                 <input type="checkbox" ${s.cache !== false ? "checked" : ""} onchange="updateStep(${idx}, 'cache', this.checked)" />
-                Caché
+                Cache
               </label>
               <label class="check-inline">
-                <input type="checkbox" ${Boolean(s.artifactName) ? "checked" : ""} onchange="updateStep(${idx}, 'artifactName', this.checked ? 'informe-' + (idx + 1) + '.md' : '')" />
-                Artefacto
+                <input type="checkbox" ${Boolean(s.artifactName) ? "checked" : ""} onchange="updateStep(${idx}, 'artifactName', this.checked ? 'report-' + (idx + 1) + '.md' : '')" />
+                ${currentLang === "es" ? "Artefacto" : "Artifact"}
               </label>
             </div>
           ` : s.type === "shell" ? `
             <div>
-              <label>Comando</label>
+              <label>${currentLang === "es" ? "Comando" : "Command"}</label>
               <input value="${esc(s.command || "")}" onchange="updateStep(${idx}, 'command', this.value)" />
             </div>
           ` : s.type === "repo_digest" ? `
             <div>
-              <label>Modo de escaneo</label>
+              <label>${currentLang === "es" ? "Modo de escaneo" : "Scan mode"}</label>
               <select onchange="updateStep(${idx}, 'mode', this.value)">
-                <option value="both" ${s.mode === "both" ? "selected" : ""}>Estructura + Git diff</option>
-                <option value="structure" ${s.mode === "structure" ? "selected" : ""}>Estructura</option>
+                <option value="both" ${s.mode === "both" ? "selected" : ""}>Structure + Git diff</option>
+                <option value="structure" ${s.mode === "structure" ? "selected" : ""}>Structure</option>
                 <option value="git_diff" ${s.mode === "git_diff" ? "selected" : ""}>Git diff</option>
               </select>
             </div>
           ` : `
             <div>
-              <label>Mensaje de aprobación</label>
-              <input value="${esc(s.message || "¿Continuar?")}" onchange="updateStep(${idx}, 'message', this.value)" />
+              <label>${currentLang === "es" ? "Mensaje de aprobación" : "Approval message"}</label>
+              <input value="${esc(s.message || "Continue?")}" onchange="updateStep(${idx}, 'message', this.value)" />
             </div>
           `}
         </div>
@@ -490,7 +641,7 @@
       currentWf.steps[idx][field] = val;
       if (field === "type") {
         if (val === "llm" && !currentWf.steps[idx].prompt) {
-          currentWf.steps[idx].prompt = "Analiza y resume:\n{{steps.scan_step.output}}";
+          currentWf.steps[idx].prompt = "Analyze and summarize:\n{{steps.scan_step.output}}";
           currentWf.steps[idx].model = currentWf.steps[idx].model || document.getElementById("cfg-model").value || "gpt-4o-mini";
         }
         if (val === "shell" && !currentWf.steps[idx].command) currentWf.steps[idx].command = "node -v";
@@ -522,30 +673,30 @@
       const prevId = currentWf.steps[currentWf.steps.length - 1]?.id;
       currentWf.steps.push({
         id: `step_${n}_${Date.now().toString().slice(-3)}`,
-        name: `Paso ${n}`,
+        name: `Step ${n}`,
         type: "llm",
         model: document.getElementById("cfg-model").value || "gpt-4o-mini",
         maxTokens: 250,
         cache: true,
         dependsOn: prevId ? [prevId] : [],
-        prompt: prevId ? `Resume:\n{{steps.${prevId}.output}}` : "Resume en 3 puntos."
+        prompt: prevId ? `Summarize:\n{{steps.${prevId}.output}}` : "Summarize in 3 bullet points."
       });
       renderAll();
     };
 
     document.getElementById("new-wf-btn").onclick = async () => {
       const wf = {
-        id: "flujo-" + Date.now().toString().slice(-4),
-        name: "Nuevo Flujo",
-        description: "Flujo visual",
+        id: "flow-" + Date.now().toString().slice(-4),
+        name: "New Workflow",
+        description: "Visual workflow",
         maxRunTokens: Number(document.getElementById("cfg-max-tokens").value || 4500),
         steps: [
-          { id: "s1", name: "Escanear Proyecto", type: "repo_digest", mode: "both", dependsOn: [] },
+          { id: "s1", name: "Scan Project", type: "repo_digest", mode: "both", dependsOn: [] },
           {
-            id: "s2", name: "Analizar IA", type: "llm",
+            id: "s2", name: "Analyze with AI", type: "llm",
             model: document.getElementById("cfg-model").value || "gpt-4o-mini",
             maxTokens: 250, cache: true, dependsOn: ["s1"],
-            prompt: "Resume mejoras:\n{{steps.s1.output}}"
+            prompt: "Summarize improvements:\n{{steps.s1.output}}"
           }
         ]
       };
@@ -583,7 +734,7 @@
       const items = await (await fetch("/api/vault")).json();
       const el = document.getElementById("vault-list");
       if (!items.length) {
-        el.textContent = "Sin claves guardadas en bóveda.";
+        el.textContent = t("noVaultKeys");
         return;
       }
       el.innerHTML = items.map(it => `
@@ -592,7 +743,7 @@
             <strong style="color:var(--text-primary);">${esc(it.providerKey)}</strong>
             <div>${esc(it.maskedHint)} · <span style="color:#93c5fd;">${esc(it.source)}</span></div>
           </div>
-          <button class="mini danger" onclick="removeVaultKey('${esc(it.providerKey)}')">Borrar</button>
+          <button class="mini danger" onclick="removeVaultKey('${esc(it.providerKey)}')">${t("deleteBtn")}</button>
         </div>
       `).join("");
     }
@@ -619,18 +770,19 @@
     function renderInspector() {
       const box = document.getElementById("panel-inspector");
       const s = currentWf?.steps?.find(x => x.id === selectedStepId);
-      if (!s) { box.textContent = "Selecciona un bloque."; return; }
+      if (!s) { box.textContent = t("selectNode"); return; }
       const st = stepStates[s.id] || "idle";
       const meta = stepMeta[s.id] || {};
-      const out = stepOutputs[s.id] ?? "(Sin salida aún)";
+      const out = stepOutputs[s.id] ?? t("noOutputYet");
+      const labels = (I18N[currentLang] && I18N[currentLang].nodeTypes) || I18N.en.nodeTypes;
 
       box.innerHTML = `
         <div class="card" style="background:var(--bg-input); margin-bottom:10px;">
           <div style="font-weight:700; font-size:14px; color:var(--text-primary);">${esc(s.name || s.id)}</div>
-          <div class="status ${st}" style="margin-top:4px;">${st} ${meta.cached ? "· CACHÉ" : meta.tokens ? `· ${meta.tokens} tok` : ""}</div>
-          <div style="margin-top:6px; color:#93c5fd;">${esc(meta.providerInfo || TYPE_LABELS[s.type] || s.type)}</div>
+          <div class="status ${st}" style="margin-top:4px;">${st} ${meta.cached ? "· CACHE" : meta.tokens ? `· ${meta.tokens} tok` : ""}</div>
+          <div style="margin-top:6px; color:#93c5fd;">${esc(meta.providerInfo || labels[s.type] || s.type)}</div>
         </div>
-        <h3>Salida</h3>
+        <h3>${t("output")}</h3>
         <pre style="max-height:300px;">${esc(out)}</pre>
       `;
     }
@@ -645,7 +797,7 @@
             <strong style="font-size:12px;">${r.id}</strong>
             <span class="status ${r.status}">${r.status}</span>
           </div>
-          <div style="font-size:11px; color:var(--text-secondary); margin-top:3px;">ahorro: ${r.saved_tokens || 0} tok</div>
+          <div style="font-size:11px; color:var(--text-secondary); margin-top:3px;">${t("saved").toLowerCase()}: ${r.saved_tokens || 0} tok</div>
         </div>
       `).join("");
 
@@ -683,11 +835,11 @@
 
       document.getElementById("logs").textContent = logs.map(l =>
         `[${l.timestamp.slice(11, 19)}] [${l.step_id}] (${l.status}${l.cached ? " · CACHED" : ""})\n${l.output || ""}\n`
-      ).join("\n") || "Sin logs.";
+      ).join("\n") || "-";
 
       document.getElementById("artifacts").innerHTML = artifacts.length
         ? artifacts.map(a => `<div class="item-card"><strong>${esc(a.name)}</strong><pre style="margin-top:6px; max-height:120px;">${esc(a.content)}</pre></div>`).join("")
-        : "Sin artefactos.";
+        : t("noArtifacts");
     }
 
     async function sendApproval(approved) {

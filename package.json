@@ -1,13 +1,22 @@
 {
   "name": "agentflow-studio",
-  "version": "2.1.0",
-  "description": "Cross-platform no-code workflow and AI agent orchestrator with AES-256-GCM vault, token cache, repo digest, and live Web UI.",
+  "version": "2.2.0",
+  "description": "Cross-platform no-code workflow and AI agent orchestrator with AES-256-GCM vault, token cache, repo digest, SEA binary build, and live Web UI.",
   "type": "module",
   "bin": {
     "agentflow": "./agentflow.js"
   },
   "scripts": {
-    "start": "node ./agentflow.js"
+    "start": "node ./agentflow.js",
+    "bundle": "esbuild agentflow.js --bundle --platform=node --format=cjs --outfile=dist/bundle.cjs",
+    "build:blob": "npm run bundle && node --experimental-sea-config sea-config.json",
+    "build:linux": "npm run build:blob && cp \"$(command -v node)\" dist/agentflow && postject dist/agentflow NODE_SEA_BLOB dist/sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 && chmod +x dist/agentflow",
+    "build:macos": "npm run build:blob && cp \"$(command -v node)\" dist/agentflow && codesign --remove-signature dist/agentflow && postject dist/agentflow NODE_SEA_BLOB dist/sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 --macho-segment-name NODE_SEA && codesign --sign - dist/agentflow",
+    "build:win": "npm run build:blob && node -e \"require('fs').copyFileSync(process.execPath, 'dist/agentflow.exe')\" && postject dist/agentflow.exe NODE_SEA_BLOB dist/sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "postject": "^1.0.0-alpha.6"
   },
   "engines": {
     "node": ">=22.5.0"

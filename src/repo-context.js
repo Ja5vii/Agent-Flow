@@ -5,8 +5,8 @@ import { runShellCommand } from "./platform.js";
 const IGNORE_DIRS = new Set([
   ".git",
   ".agentflow",
-  "node_modules",
   "dist",
+  "node_modules",
   "build",
   ".next",
   ".nuxt",
@@ -37,7 +37,7 @@ const CODE_EXTS = new Set([
 export function buildRepoDigest(rootDir, { maxFiles = 60, maxTotalChars = 3000 } = {}) {
   const absRoot = path.resolve(rootDir || process.cwd());
   if (!fs.existsSync(absRoot)) {
-    return `Directorio no encontrado: ${absRoot}`;
+    return `Directory not found: ${absRoot}`;
   }
 
   const files = [];
@@ -73,8 +73,8 @@ export function buildRepoDigest(rootDir, { maxFiles = 60, maxTotalChars = 3000 }
   walk(absRoot);
 
   const lines = [];
-  lines.push(`PROYECTO: ${path.basename(absRoot)} (${files.length} archivos indexados)`);
-  lines.push("ESTRUCTURA:");
+  lines.push(`PROJECT: ${path.basename(absRoot)} (${files.length} indexed files)`);
+  lines.push("STRUCTURE:");
   for (const f of files.slice(0, 35)) {
     lines.push(`- ${f.rel} (${f.size}B)`);
   }
@@ -88,7 +88,7 @@ export function buildRepoDigest(rootDir, { maxFiles = 60, maxTotalChars = 3000 }
     }
   }
 
-  lines.push("\nFIRMAS / CABECERAS:");
+  lines.push("\nHEADERS / SIGNATURES:");
   for (const f of files.filter((x) => !manifests.includes(x.rel) && x.size < 40_000).slice(0, 10)) {
     try {
       const head = fs
@@ -105,7 +105,7 @@ export function buildRepoDigest(rootDir, { maxFiles = 60, maxTotalChars = 3000 }
 
   const joined = lines.join("\n");
   return joined.length > maxTotalChars
-    ? `${joined.slice(0, maxTotalChars)}\n... [RECORTADO A ${maxTotalChars} CHARS]`
+    ? `${joined.slice(0, maxTotalChars)}\n... [TRIMMED TO ${maxTotalChars} CHARS]`
     : joined;
 }
 
@@ -114,11 +114,11 @@ export async function buildGitDiffDigest(rootDir, { maxChars = 2500 } = {}) {
   try {
     const { stdout: status } = await runShellCommand("git status --short", { cwd: absRoot, timeoutMs: 8000 });
     const { stdout: diff } = await runShellCommand("git diff --unified=1", { cwd: absRoot, timeoutMs: 8000 });
-    const combined = `GIT STATUS:\n${status.trim() || "(limpio)"}\n\nGIT DIFF:\n${diff.trim() || "(sin cambios)"}`;
+    const combined = `GIT STATUS:\n${status.trim() || "(clean)"}\n\nGIT DIFF:\n${diff.trim() || "(no changes)"}`;
     return combined.length > maxChars
-      ? `${combined.slice(0, maxChars)}\n... [DIFF RECORTADO A ${maxChars} CHARS]`
+      ? `${combined.slice(0, maxChars)}\n... [DIFF TRIMMED TO ${maxChars} CHARS]`
       : combined;
   } catch {
-    return "Repositorio Git no disponible o no inicializado.";
+    return "Git repository unavailable or not initialized.";
   }
 }
