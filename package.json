@@ -15,7 +15,7 @@
     "build:win": "npm run build:blob && node -e \"require('fs').copyFileSync(process.execPath, 'dist/agentflow.exe')\" && postject dist/agentflow.exe NODE_SEA_BLOB dist/sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2"
   },
   "devDependencies": {
-    "esbuild": "^0.24.0",
+    "esbuild": "^0.28.2",
     "postject": "^1.0.0-alpha.6"
   },
   "engines": {
