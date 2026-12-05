@@ -1,0 +1,70 @@
+name: Build and Release Multi-OS Binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact_name: agentflow-linux-x64
+            bin_name: agentflow
+            build_cmd: npm run build:linux
+          - os: macos-latest
+            artifact_name: agentflow-macos
+            bin_name: agentflow
+            build_cmd: npm run build:macos
+          - os: windows-latest
+            artifact_name: agentflow-windows-x64
+            bin_name: agentflow.exe
+            build_cmd: npm run build:win
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - run: npm ci
+      - run: ${{ matrix.build_cmd }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: dist/${{ matrix.bin_name }}
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Prepare release assets
+        run: |
+          mkdir -p release-assets
+          cp artifacts/agentflow-linux-x64/agentflow release-assets/agentflow-linux-x64
+          cp artifacts/agentflow-macos/agentflow release-assets/agentflow-macos
+          cp artifacts/agentflow-windows-x64/agentflow.exe release-assets/agentflow-windows-x64.exe
+          chmod +x release-assets/agentflow-linux-x64 release-assets/agentflow-macos
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/agentflow-linux-x64
+            release-assets/agentflow-macos
+            release-assets/agentflow-windows-x64.exe

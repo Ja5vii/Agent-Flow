@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentFlow Studio</title>
+  <style>
+    :root {
+      --bg-app: #070a10;
+      --bg-surface: #0f1522;
+      --bg-elevated: #151f31;
+      --bg-input: #090e18;
+      --border-subtle: #202c44;
+      --border-focus: #3b82f6;
+      --text-primary: #e6edf3;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --brand-primary: #3b82f6;
+      --role-scan: #38bdf8;
+      --role-ai: #a855f7;
+      --role-gate: #f59e0b;
+      --role-cmd: #22c55e;
+      --state-ok: #10b981;
+      --state-warn: #f59e0b;
+      --state-err: #ef4444;
+      --state-skip: #64748b;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+    }
+
+    * { box-sizing: border-box; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+
+    body {
+      margin: 0;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      display: grid;
+      grid-template-columns: 280px 1fr 360px;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    aside, .inspector {
+      background: var(--bg-surface);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    aside { border-right: 1px solid var(--border-subtle); }
+    .inspector { border-left: 1px solid var(--border-subtle); }
+
+    main {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    h1 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
+    h3 {
+      font-size: 11px;
+      margin: 0 0 8px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .item-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .item-card:hover, .item-card.active { border-color: var(--border-focus); }
+
+    button {
+      background: var(--brand-primary);
+      color: #fff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    button:hover { filter: brightness(1.08); }
+    button.secondary { background: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--text-primary); }
+    button.success { background: var(--state-ok); }
+    button.danger { background: var(--state-err); }
+    button.mini { padding: 4px 8px; font-size: 11px; }
+
+    .flow-list { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+    .flow-node {
+      width: 215px;
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border-subtle);
+      border-top-width: 3px;
+      border-radius: var(--radius-md);
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .flow-node[data-type="repo_digest"] { border-top-color: var(--role-scan); }
+    .flow-node[data-type="llm"] { border-top-color: var(--role-ai); }
+    .flow-node[data-type="approval"] { border-top-color: var(--role-gate); }
+    .flow-node[data-type="shell"] { border-top-color: var(--role-cmd); }
+
+    .flow-node.selected { outline: 2px solid #93c5fd; }
+    .flow-node.running { border-color: var(--brand-primary); }
+    .flow-node.completed { border-color: var(--state-ok); }
+    .flow-node.failed { border-color: var(--state-err); }
+    .flow-node.waiting_approval { border-color: var(--state-warn); }
+    .flow-node.skipped { border-color: var(--state-skip); opacity: 0.7; }
+
+    .status { font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .status.completed { color: var(--state-ok); }
+    .status.running, .status.queued { color: var(--brand-primary); }
+    .status.failed { color: var(--state-err); }
+    .status.waiting_approval { color: var(--state-warn); }
+    .status.skipped { color: var(--state-skip); }
+
+    .arrow { display: flex; align-items: center; color: var(--text-muted); font-size: 18px; }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .metric { background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; }
+    .metric-val { font-size: 14px; font-weight: 700; margin-top: 4px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    pre {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+    }
+
+    label { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--border-focus); }
+    textarea { min-height: 85px; font-family: ui-monospace, SFMono-Regular, monospace; }
+
+    .step-editor-row {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .row-actions { display: flex; gap: 4px; }
+    .check-inline { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-secondary); cursor: pointer; }
+    .check-inline input { width: auto; }
+  </style>
+</head>
+<body>
+  <aside>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h1>AgentFlow <span class="badge">STUDIO</span></h1>
+      <button id="new-wf-btn">+ Flujo</button>
+    </div>
+
+    <div>
+      <h3>Flujos</h3>
+      <div id="workflows"></div>
+    </div>
+
+    <div>
+      <h3>Ejecuciones</h3>
+      <div id="runs"></div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+      <div style="flex:1;">
+        <input id="wf-name-input" style="font-size:15px; font-weight:700; background:transparent; border:none; padding:2px 0;" placeholder="Nombre del flujo..." />
+        <input id="wf-desc-input" style="font-size:12px; color:var(--text-secondary); background:transparent; border:none; padding:2px 0; margin-top:2px;" placeholder="Descripción..." />
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="replay-btn" class="secondary" style="display:none;">↻ Reintentar</button>
+        <button id="save-wf-btn" class="secondary">Guardar</button>
+        <button id="run-btn" class="success">▶ Ejecutar</button>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric"><h3>Estado</h3><div id="m-status" class="metric-val">-</div></div>
+      <div class="metric"><h3>Tokens</h3><div id="m-tokens" class="metric-val">0</div></div>
+      <div class="metric"><h3>Ahorrados</h3><div id="m-saved" class="metric-val" style="color:#d8b4fe;">0</div></div>
+      <div class="metric"><h3>Coste</h3><div id="m-cost" class="metric-val" style="color:#34d399;">$0.000000</div></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Flujo de ejecución</h3>
+        <span style="font-size:11px; color:var(--text-secondary);">Escaneo · IA · Comando · Aprobación</span>
+      </div>
+      <div id="dag" class="flow-list"></div>
+      <div id="approval-box" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--border-subtle); gap:10px; align-items:center;">
+        <span style="color:var(--state-warn); font-weight:600; font-size:13px;">Aprobación manual requerida:</span>
+        <button class="success" onclick="sendApproval(true)">Aprobar</button>
+        <button class="danger" onclick="sendApproval(false)">Rechazar</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Logs</h3>
+        <pre id="logs" style="max-height:210px;">Listo.</pre>
+      </div>
+      <div class="card">
+        <h3>Artefactos</h3>
+        <div id="artifacts" style="max-height:210px; overflow-y:auto; font-size:12px; color:var(--text-secondary);">Sin artefactos.</div>
+      </div>
+    </div>
+  </main>
+
+  <section class="inspector">
+    <div style="display:flex; gap:6px;">
+      <button id="tab-editor-btn" class="mini">Editor</button>
+      <button id="tab-inspector-btn" class="mini secondary">Inspector</button>
+      <button id="tab-config-btn" class="mini secondary">Ajustes</button>
+    </div>
+
+    <div id="panel-editor">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0;">Bloques</h3>
+        <button id="add-step-btn" class="mini">+ Bloque</button>
+      </div>
+      <div id="steps-editor"></div>
+    </div>
+
+    <div id="panel-inspector" style="display:none; font-size:12px; color:var(--text-secondary);">
+      Selecciona un bloque para inspeccionarlo.
+    </div>
+
+    <div id="panel-config" style="display:none; font-size:12px;">
+      <h3>Configuración</h3>
+      <div style="margin-bottom:10px;">
+        <label>Modelo IA por defecto</label>
+        <input id="cfg-model" value="gpt-4o-mini" />
+      </div>
+      <div style="margin-bottom:10px;">
+        <label>Límite de tokens por ejecución</label>
+        <input id="cfg-max-tokens" type="number" value="4500" />
+      </div>
+      <label class="check-inline" style="margin-bottom:12px;">
+        <input id="cfg-cache" type="checkbox" checked />
+        Activar caché de respuestas IA
+      </label>
+      <button id="apply-config-btn" style="width:100%;">Aplicar ajustes</button>
+
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-subtle);">
+        <h3>Bóveda de API (AES-256-GCM)</h3>
+        <div style="margin-bottom:8px;">
+          <label>Variable / Proveedor</label>
+          <select id="vault-key-name">
+            <option value="OPENAI_API_KEY">OPENAI_API_KEY</option>
+            <option value="OPENROUTER_API_KEY">OPENROUTER_API_KEY</option>
+            <option value="ANTHROPIC_API_KEY">ANTHROPIC_API_KEY</option>
+            <option value="GEMINI_API_KEY">GEMINI_API_KEY</option>
+          </select>
+        </div>
+        <div style="margin-bottom:8px;">
+          <label>API Key (cifrada al guardar)</label>
+          <input id="vault-secret-input" type="password" autocomplete="off" placeholder="Pega tu clave aquí..." />
+        </div>
+        <button id="save-vault-btn" style="width:100%; margin-bottom:10px;">Guardar cifrada</button>
+        <div id="vault-list" style="font-size:11px; color:var(--text-secondary);"></div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    let workflows = [], currentWf = null, selectedStepId = null, activeRunId = null, activeRunStatus = null;
+    let stepStates = {}, stepOutputs = {}, stepMeta = {};
+
+    const TYPE_LABELS = {
+      repo_digest: "Escaneo Proyecto",
+      llm: "Agente IA",
+      shell: "Comando",
+      approval: "Aprobación"
+    };
+
+    function switchTab(tab) {
+      document.getElementById("panel-editor").style.display = tab === "editor" ? "block" : "none";
+      document.getElementById("panel-inspector").style.display = tab === "inspector" ? "block" : "none";
+      document.getElementById("panel-config").style.display = tab === "config" ? "block" : "none";
+
+      document.getElementById("tab-editor-btn").className = tab === "editor" ? "mini" : "mini secondary";
+      document.getElementById("tab-inspector-btn").className = tab === "inspector" ? "mini" : "mini secondary";
+      document.getElementById("tab-config-btn").className = tab === "config" ? "mini" : "mini secondary";
+    }
+
+    document.getElementById("tab-editor-btn").onclick = () => switchTab("editor");
+    document.getElementById("tab-inspector-btn").onclick = () => switchTab("inspector");
+    document.getElementById("tab-config-btn").onclick = () => switchTab("config");
+
+    function normalizeLinearDeps(steps) {
+      return steps.map((s, idx) => ({
+        ...s,
+        dependsOn: idx === 0 ? [] : [steps[idx - 1].id]
+      }));
+    }
+
+    async function load() {
+      workflows = await (await fetch("/api/workflows")).json();
+      if (!currentWf && workflows.length) {
+        selectWorkflow(workflows[0]);
+      } else if (currentWf) {
+        const match = workflows.find(w => w.id === currentWf.id);
+        if (match) currentWf = match;
+        renderAll();
+      }
+      await loadRuns();
+      await loadVault();
+    }
+
+    function selectWorkflow(wf) {
+      currentWf = structuredClone(wf);
+      selectedStepId = currentWf.steps?.[0]?.id || null;
+      stepStates = {}; stepOutputs = {}; stepMeta = {};
+      document.getElementById("wf-name-input").value = currentWf.name || "";
+      document.getElementById("wf-desc-input").value = currentWf.description || "";
+      document.getElementById("cfg-max-tokens").value = currentWf.maxRunTokens || 4500;
+      renderAll();
+    }
+
+    function renderAll() {
+      renderWorkflows();
+      renderDag();
+      renderStepEditor();
+      renderInspector();
+    }
+
+    function renderWorkflows() {
+      document.getElementById("workflows").innerHTML = workflows.map(w => `
+        <div class="item-card ${currentWf?.id === w.id ? "active" : ""}" onclick='selectWorkflow(${JSON.stringify(w)})'>
+          <div style="font-weight:700; font-size:13px;">${esc(w.name)}</div>
+          <div style="font-size:11px; color:var(--text-secondary); margin-top:3px;">${w.steps.length} bloques</div>
+        </div>
+      `).join("");
+    }
+
+    function renderDag() {
+      if (!currentWf) { document.getElementById("dag").innerHTML = ""; return; }
+      document.getElementById("dag").innerHTML = currentWf.steps.map((s, idx) => {
+        const st = stepStates[s.id] || "idle";
+        const meta = stepMeta[s.id] || {};
+        const detail = s.type === "llm" ? `Modelo: ${s.model || "gpt-4o-mini"}`
+          : s.type === "shell" ? `Cmd: ${s.command || ""}`
+          : s.type === "repo_digest" ? `Modo: ${s.mode || "both"}`
+          : "Pausa para confirmar";
+        return `
+          ${idx > 0 ? '<div class="arrow">→</div>' : ""}
+          <div class="flow-node ${st} ${selectedStepId === s.id ? "selected" : ""}" data-type="${s.type}" onclick="onNodeClick('${s.id}')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:10px; font-weight:700; color:var(--text-secondary);">${esc(TYPE_LABELS[s.type] || s.type)}</span>
+                <span style="font-size:10px; color:${meta.cached ? "#d8b4fe" : "var(--text-muted)"};">${meta.cached ? "CACHÉ" : (meta.duration != null ? meta.duration + "ms" : "")}</span>
+              </div>
+              <div style="font-weight:700; font-size:13px; margin:5px 0;">${esc(s.name || s.id)}</div>
+              <div style="font-size:11px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(detail)}</div>
+            </div>
+            <div class="status ${st}">${st}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function onNodeClick(stepId) {
+      selectedStepId = stepId;
+      renderDag();
+      renderInspector();
+      switchTab("inspector");
+    }
+
+    function renderStepEditor() {
+      const box = document.getElementById("steps-editor");
+      if (!currentWf) { box.innerHTML = ""; return; }
+
+      box.innerHTML = currentWf.steps.map((s, idx) => `
+        <div class="step-editor-row">
+          <div class="row-top">
+            <strong style="font-size:12px;">${idx + 1}. ${esc(s.name || s.id)}</strong>
+            <div class="row-actions">
+              <button class="mini secondary" onclick="moveStep(${idx}, -1)">↑</button>
+              <button class="mini secondary" onclick="moveStep(${idx}, 1)">↓</button>
+              <button class="mini danger" onclick="removeStep(${idx})">✕</button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div>
+              <label>Nombre</label>
+              <input value="${esc(s.name || "")}" onchange="updateStep(${idx}, 'name', this.value)" />
+            </div>
+            <div>
+              <label>Tipo</label>
+              <select onchange="updateStep(${idx}, 'type', this.value)">
+                <option value="repo_digest" ${s.type === "repo_digest" ? "selected" : ""}>Escaneo Proyecto</option>
+                <option value="llm" ${s.type === "llm" ? "selected" : ""}>Agente IA</option>
+                <option value="shell" ${s.type === "shell" ? "selected" : ""}>Comando</option>
+                <option value="approval" ${s.type === "approval" ? "selected" : ""}>Aprobación</option>
+              </select>
+            </div>
+          </div>
+
+          ${s.type === "llm" ? `
+            <div>
+              <label>Prompt</label>
+              <textarea onchange="updateStep(${idx}, 'prompt', this.value)">${esc(s.prompt || "")}</textarea>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label class="check-inline">
+                <input type="checkbox" ${s.cache !== false ? "checked" : ""} onchange="updateStep(${idx}, 'cache', this.checked)" />
+                Caché
+              </label>
+              <label class="check-inline">
+                <input type="checkbox" ${Boolean(s.artifactName) ? "checked" : ""} onchange="updateStep(${idx}, 'artifactName', this.checked ? 'informe-' + (idx + 1) + '.md' : '')" />
+                Artefacto
+              </label>
+            </div>
+          ` : s.type === "shell" ? `
+            <div>
+              <label>Comando</label>
+              <input value="${esc(s.command || "")}" onchange="updateStep(${idx}, 'command', this.value)" />
+            </div>
+          ` : s.type === "repo_digest" ? `
+            <div>
+              <label>Modo de escaneo</label>
+              <select onchange="updateStep(${idx}, 'mode', this.value)">
+                <option value="both" ${s.mode === "both" ? "selected" : ""}>Estructura + Git diff</option>
+                <option value="structure" ${s.mode === "structure" ? "selected" : ""}>Estructura</option>
+                <option value="git_diff" ${s.mode === "git_diff" ? "selected" : ""}>Git diff</option>
+              </select>
+            </div>
+          ` : `
+            <div>
+              <label>Mensaje de aprobación</label>
+              <input value="${esc(s.message || "¿Continuar?")}" onchange="updateStep(${idx}, 'message', this.value)" />
+            </div>
+          `}
+        </div>
+      `).join("");
+    }
+
+    function updateStep(idx, field, val) {
+      if (!currentWf?.steps?.[idx]) return;
+      currentWf.steps[idx][field] = val;
+      if (field === "type") {
+        if (val === "llm" && !currentWf.steps[idx].prompt) {
+          currentWf.steps[idx].prompt = "Analiza y resume:\n{{steps.scan_step.output}}";
+          currentWf.steps[idx].model = currentWf.steps[idx].model || document.getElementById("cfg-model").value || "gpt-4o-mini";
+        }
+        if (val === "shell" && !currentWf.steps[idx].command) currentWf.steps[idx].command = "node -v";
+        if (val === "repo_digest" && !currentWf.steps[idx].mode) currentWf.steps[idx].mode = "both";
+      }
+      renderDag();
+      renderStepEditor();
+    }
+
+    function moveStep(idx, delta) {
+      const target = idx + delta;
+      if (target < 0 || target >= currentWf.steps.length) return;
+      const copy = [...currentWf.steps];
+      const [item] = copy.splice(idx, 1);
+      copy.splice(target, 0, item);
+      currentWf.steps = normalizeLinearDeps(copy);
+      renderAll();
+    }
+
+    function removeStep(idx) {
+      if (currentWf.steps.length <= 1) return;
+      const copy = currentWf.steps.filter((_, i) => i !== idx);
+      currentWf.steps = normalizeLinearDeps(copy);
+      renderAll();
+    }
+
+    document.getElementById("add-step-btn").onclick = () => {
+      const n = currentWf.steps.length + 1;
+      const prevId = currentWf.steps[currentWf.steps.length - 1]?.id;
+      currentWf.steps.push({
+        id: `step_${n}_${Date.now().toString().slice(-3)}`,
+        name: `Paso ${n}`,
+        type: "llm",
+        model: document.getElementById("cfg-model").value || "gpt-4o-mini",
+        maxTokens: 250,
+        cache: true,
+        dependsOn: prevId ? [prevId] : [],
+        prompt: prevId ? `Resume:\n{{steps.${prevId}.output}}` : "Resume en 3 puntos."
+      });
+      renderAll();
+    };
+
+    document.getElementById("new-wf-btn").onclick = async () => {
+      const wf = {
+        id: "flujo-" + Date.now().toString().slice(-4),
+        name: "Nuevo Flujo",
+        description: "Flujo visual",
+        maxRunTokens: Number(document.getElementById("cfg-max-tokens").value || 4500),
+        steps: [
+          { id: "s1", name: "Escanear Proyecto", type: "repo_digest", mode: "both", dependsOn: [] },
+          {
+            id: "s2", name: "Analizar IA", type: "llm",
+            model: document.getElementById("cfg-model").value || "gpt-4o-mini",
+            maxTokens: 250, cache: true, dependsOn: ["s1"],
+            prompt: "Resume mejoras:\n{{steps.s1.output}}"
+          }
+        ]
+      };
+      await fetch("/api/workflows", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(wf) });
+      selectWorkflow(wf);
+      await load();
+    };
+
+    document.getElementById("save-wf-btn").onclick = async () => {
+      if (!currentWf) return;
+      currentWf.name = document.getElementById("wf-name-input").value.trim() || currentWf.name;
+      currentWf.description = document.getElementById("wf-desc-input").value.trim();
+      currentWf.maxRunTokens = Number(document.getElementById("cfg-max-tokens").value || 4500);
+      currentWf.steps = normalizeLinearDeps(currentWf.steps);
+
+      await fetch("/api/workflows", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(currentWf)
+      });
+      await load();
+    };
+
+    document.getElementById("apply-config-btn").onclick = async () => {
+      const defModel = document.getElementById("cfg-model").value.trim() || "gpt-4o-mini";
+      const useCache = document.getElementById("cfg-cache").checked;
+      currentWf.maxRunTokens = Number(document.getElementById("cfg-max-tokens").value || 4500);
+      currentWf.steps = currentWf.steps.map(s => s.type === "llm" ? { ...s, model: defModel, cache: useCache } : s);
+      await fetch("/api/workflows", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(currentWf)
+      });
+      await load();
+      switchTab("editor");
+    };
+
+    async function loadVault() {
+      const items = await (await fetch("/api/vault")).json();
+      const el = document.getElementById("vault-list");
+      if (!items.length) {
+        el.textContent = "Sin claves guardadas en bóveda.";
+        return;
+      }
+      el.innerHTML = items.map(it => `
+        <div class="item-card" style="cursor:default; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong style="color:var(--text-primary);">${esc(it.providerKey)}</strong>
+            <div>${esc(it.maskedHint)} · <span style="color:#93c5fd;">${esc(it.source)}</span></div>
+          </div>
+          <button class="mini danger" onclick="removeVaultKey('${esc(it.providerKey)}')">Borrar</button>
+        </div>
+      `).join("");
+    }
+
+    async function removeVaultKey(keyName) {
+      await fetch(`/api/vault/${encodeURIComponent(keyName)}`, { method: "DELETE" });
+      await loadVault();
+    }
+
+    document.getElementById("save-vault-btn").onclick = async () => {
+      const providerKey = document.getElementById("vault-key-name").value;
+      const input = document.getElementById("vault-secret-input");
+      const apiKey = input.value.trim();
+      if (!apiKey) return;
+      await fetch("/api/vault", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ providerKey, apiKey })
+      });
+      input.value = "";
+      await loadVault();
+    };
+
+    function renderInspector() {
+      const box = document.getElementById("panel-inspector");
+      const s = currentWf?.steps?.find(x => x.id === selectedStepId);
+      if (!s) { box.textContent = "Selecciona un bloque."; return; }
+      const st = stepStates[s.id] || "idle";
+      const meta = stepMeta[s.id] || {};
+      const out = stepOutputs[s.id] ?? "(Sin salida aún)";
+
+      box.innerHTML = `
+        <div class="card" style="background:var(--bg-input); margin-bottom:10px;">
+          <div style="font-weight:700; font-size:14px; color:var(--text-primary);">${esc(s.name || s.id)}</div>
+          <div class="status ${st}" style="margin-top:4px;">${st} ${meta.cached ? "· CACHÉ" : meta.tokens ? `· ${meta.tokens} tok` : ""}</div>
+          <div style="margin-top:6px; color:#93c5fd;">${esc(meta.providerInfo || TYPE_LABELS[s.type] || s.type)}</div>
+        </div>
+        <h3>Salida</h3>
+        <pre style="max-height:300px;">${esc(out)}</pre>
+      `;
+    }
+
+    function esc(v) { return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+    async function loadRuns() {
+      const runs = await (await fetch("/api/runs")).json();
+      document.getElementById("runs").innerHTML = runs.map(r => `
+        <div class="item-card ${activeRunId === r.id ? "active" : ""}" onclick="inspectRun('${r.id}', '${r.status}', '${r.workflow_id}')">
+          <div style="display:flex; justify-content:space-between;">
+            <strong style="font-size:12px;">${r.id}</strong>
+            <span class="status ${r.status}">${r.status}</span>
+          </div>
+          <div style="font-size:11px; color:var(--text-secondary); margin-top:3px;">ahorro: ${r.saved_tokens || 0} tok</div>
+        </div>
+      `).join("");
+
+      const active = runs.find(r => r.id === activeRunId);
+      if (active) {
+        document.getElementById("m-status").textContent = active.status.toUpperCase();
+        document.getElementById("m-tokens").textContent = active.total_tokens || 0;
+        document.getElementById("m-saved").textContent = active.saved_tokens || 0;
+        document.getElementById("m-cost").textContent = `$${Number(active.total_cost_usd || 0).toFixed(6)}`;
+      }
+    }
+
+    async function inspectRun(runId, status, workflowId = null) {
+      activeRunId = runId; activeRunStatus = status;
+      if (workflowId && currentWf?.id !== workflowId) {
+        const found = workflows.find(w => w.id === workflowId);
+        if (found) selectWorkflow(found);
+      }
+      document.getElementById("approval-box").style.display = status === "waiting_approval" ? "flex" : "none";
+      document.getElementById("replay-btn").style.display = status === "failed" ? "inline-block" : "none";
+
+      const [logs, artifacts] = await Promise.all([
+        (await fetch(`/api/runs/${runId}/logs`)).json(),
+        (await fetch(`/api/runs/${runId}/artifacts`)).json()
+      ]);
+
+      stepStates = {}; stepOutputs = {}; stepMeta = {};
+      for (const l of logs) {
+        stepStates[l.step_id] = l.status;
+        if (l.output != null) stepOutputs[l.step_id] = l.output;
+        stepMeta[l.step_id] = { duration: l.duration_ms, tokens: l.tokens_used, cached: Boolean(l.cached), providerInfo: l.provider_info };
+      }
+
+      renderDag(); renderInspector(); await loadRuns();
+
+      document.getElementById("logs").textContent = logs.map(l =>
+        `[${l.timestamp.slice(11, 19)}] [${l.step_id}] (${l.status}${l.cached ? " · CACHED" : ""})\n${l.output || ""}\n`
+      ).join("\n") || "Sin logs.";
+
+      document.getElementById("artifacts").innerHTML = artifacts.length
+        ? artifacts.map(a => `<div class="item-card"><strong>${esc(a.name)}</strong><pre style="margin-top:6px; max-height:120px;">${esc(a.content)}</pre></div>`).join("")
+        : "Sin artefactos.";
+    }
+
+    async function sendApproval(approved) {
+      if (!activeRunId) return;
+      await fetch(`/api/runs/${activeRunId}/approve`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approved })
+      });
+      document.getElementById("approval-box").style.display = "none";
+    }
+
+    document.getElementById("run-btn").onclick = async () => {
+      if (!currentWf) return;
+      await fetch("/api/workflows", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...currentWf,
+          name: document.getElementById("wf-name-input").value.trim() || currentWf.name,
+          description: document.getElementById("wf-desc-input").value.trim()
+        })
+      });
+      stepStates = {}; stepOutputs = {}; stepMeta = {};
+      renderDag(); renderInspector();
+      await fetch(`/api/workflows/${currentWf.id}/run`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ inputs: {} })
+      });
+    };
+
+    document.getElementById("replay-btn").onclick = async () => {
+      if (!activeRunId) return;
+      await fetch(`/api/runs/${activeRunId}/replay`, { method: "POST" });
+    };
+
+    const sse = new EventSource("/api/events");
+    sse.addEventListener("run:update", async (e) => {
+      const d = JSON.parse(e.data);
+      activeRunId = d.runId;
+      await inspectRun(d.runId, d.status, d.workflowId);
+    });
+    sse.addEventListener("step:update", async (e) => {
+      const d = JSON.parse(e.data);
+      activeRunId = d.runId;
+      stepStates[d.stepId] = d.status;
+      if (d.output != null) stepOutputs[d.stepId] = d.output;
+      stepMeta[d.stepId] = { ...(stepMeta[d.stepId] || {}), duration: d.duration, tokens: d.tokens, cached: d.cached, providerInfo: d.providerInfo };
+      renderDag();
+      if (selectedStepId === d.stepId) renderInspector();
+      await inspectRun(d.runId, activeRunStatus || "running");
+    });
+
+    load();
+  </script>
+</body>
+</html>

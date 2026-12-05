@@ -1,0 +1,16 @@
+{
+  "name": "agentflow-studio",
+  "version": "2.1.0",
+  "description": "Cross-platform no-code workflow and AI agent orchestrator with AES-256-GCM vault, token cache, repo digest, and live Web UI.",
+  "type": "module",
+  "bin": {
+    "agentflow": "./agentflow.js"
+  },
+  "scripts": {
+    "start": "node ./agentflow.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "license": "Apache-2.0"
+}
